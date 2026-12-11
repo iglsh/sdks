@@ -78,6 +78,10 @@ if [ -d "/usr/$MINGW_TRIPLE" ]; then
     cp -aL /usr/"$MINGW_TRIPLE"/include/. "$SYSROOT/usr/include/"
     cp -a /usr/"$MINGW_TRIPLE"/lib/. "$SYSROOT/usr/lib/" 2>/dev/null || true
 fi
+if [ ! -f "$SYSROOT/usr/include/stdlib.h" ] ||
+   [ ! -f "$SYSROOT/usr/include/windows.h" ]; then
+    log_err "the Windows GNU sysroot is missing MinGW-w64 development headers"
+fi
 
 # Copy POSIX threads runtime if present
 for gcc_dir in /usr/lib/gcc/"$MINGW_TRIPLE"/*-posix; do

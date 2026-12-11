@@ -37,7 +37,7 @@ case "$TARGET" in
     *-apple-darwin|MacOSX.sdk)
         "$DIR/build-macos.sh" "$TARGET" "$OUT_DIR"
         ;;
-    wasm32-*|thumbv*|riscv32imc-*)
+    wasm32-*|thumbv*|riscv32imc-*|x86_64-unknown-none)
         log "$TARGET is a self-contained target that links without an external C SDK."
         ;;
     *)

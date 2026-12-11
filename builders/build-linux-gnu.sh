@@ -130,6 +130,17 @@ if [ "$TARGET" = "i686-unknown-linux-gnu" ]; then
         # include additional headers such as features-time64.h and endian.h.
         cp -a /usr/include/. "$SYSROOT/usr/include/"
     fi
+    # Clang's i686 target does not search the host's amd64 multiarch
+    # directory inside the sysroot. The multilib headers select the ABI
+    # via compiler macros, including gnu/stubs-32.h.
+    if [ -f "/usr/include/x86_64-linux-gnu/gnu/stubs-32.h" ] &&
+       [ ! -f "$SYSROOT/usr/include/gnu/stubs-32.h" ]; then
+        cp -a /usr/include/x86_64-linux-gnu/. "$SYSROOT/usr/include/"
+    fi
+    if [ ! -f "$SYSROOT/usr/include/bits/libc-header-start.h" ] ||
+       [ ! -f "$SYSROOT/usr/include/gnu/stubs-32.h" ]; then
+        log_err "the i686 sysroot is missing glibc's multilib headers"
+    fi
 fi
 
 # For x86_64, copy host libraries & headers if empty
@@ -185,6 +196,15 @@ clean_sysroot "$SYSROOT"
 # Some SPARC cross libc-dev packages omit the dynamic loader from libc.so's
 # linker group. Rust's TLS support references __tls_get_addr from that loader,
 # so include it explicitly just as native glibc linker scripts do.
+if [ "$TARGET" = "sparc64-unknown-linux-gnu" ]; then
+    loader="/usr/$GNU_TRIPLE/lib64/ld-linux.so.2"
+    if [ -f "$loader" ]; then
+        cp -L --remove-destination "$loader" "$SYSROOT/usr/lib/ld-linux.so.2"
+    fi
+    if [ ! -f "$SYSROOT/usr/lib/ld-linux.so.2" ]; then
+        log_err "the SPARC64 sysroot is missing its glibc dynamic loader"
+    fi
+fi
 if [ "$TARGET" = "sparc64-unknown-linux-gnu" ] && \
    [ -f "$SYSROOT/usr/lib/libc.so" ] && \
    ! grep -q 'ld-linux.so.2' "$SYSROOT/usr/lib/libc.so"; then
