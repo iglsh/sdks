@@ -105,5 +105,12 @@ for loader in "$SYSROOT/usr/lib"/ld-musl-*.so.1; do
     fi
 done
 
+# Fail before upload if the toolchain unpacked into an unexpected layout.
+for required in usr/include/stdio.h usr/lib/libc.a usr/lib/crt1.o usr/lib/libstdc++.a usr/lib/libgcc_eh.a; do
+    test -s "$SYSROOT/$required" || log_err "$TARGET SDK lacks $required"
+done
+find "$SYSROOT/usr/include/c++" -name c++config.h -print -quit | grep -q . \
+    || log_err "$TARGET SDK lacks target C++ headers"
+
 clean_sysroot "$SYSROOT"
 pack_tarball "$SYSROOT" "$OUT_DIR/${TARGET}.tar.xz"

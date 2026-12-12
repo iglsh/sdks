@@ -1,9 +1,9 @@
 # Target SDK Sysroots for hyprcross
 
-[![Build & Release](https://github.com/runepm/sdks/actions/workflows/build-sdks.yml/badge.svg)](https://github.com/runepm/sdks/actions/workflows/build-sdks.yml)
+[![Build & Release](https://github.com/iglsh/sdks/actions/workflows/build-sdks.yml/badge.svg)](https://github.com/iglsh/sdks/actions/workflows/build-sdks.yml)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT.md)
 
-This repository contains the build automation, packaging scripts, and release definitions for all cross-compilation target SDKs and sysroots used by [hyprcross](https://github.com/runepm/hyprcross) and [Igel](https://github.com/runepm/igel).
+This repository contains the build automation, packaging scripts, and release definitions for all cross-compilation target SDKs and sysroots used by [hyprcross](https://github.com/iglsh/hyprcross) and [Igel](https://github.com/iglsh/igel).
 
 ## Overview
 
@@ -14,6 +14,9 @@ These SDKs contain:
 - Dynamic link stubs and runtime libraries (`/usr/lib`, `libc.so`, `libc.a`, `crt*.o`)
 - Import libraries for Windows (`.lib`, `.dll.a`)
 - Mach-O Darwin SDK definitions for Apple targets
+
+These packages provide platform tooling and libraries. Project-specific dependencies
+such as OpenSSL still need to be built for the target or vendored by the project.
 
 ## Supported Targets
 
@@ -75,7 +78,7 @@ Example:
 ## GitHub Release Structure
 
 Releases are published at:
-`https://github.com/runepm/sdks/releases/download/<version>/<target-triple>.tar.xz`
+`https://github.com/iglsh/sdks/releases/download/<version>/<target-triple>.tar.xz`
 
 hyprcross fetches these automatically on first build or via:
 ```console

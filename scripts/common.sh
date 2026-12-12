@@ -85,11 +85,14 @@ pack_tarball() {
     fi
 
     local tmp_tar
-    tmp_tar="$(mktemp -u --tmpdir "tarball-XXXXXX.tar.xz")"
+    tmp_tar="$(mktemp "$abs_out.XXXXXX")"
 
     log "Compressing $src_dir ($file_count files) -> $out_tar ..."
     # Deterministic tar with xz high compression written outside src_dir
-    XZ_OPT="-9e -T0" tar -C "$src_dir" -cJf "$tmp_tar" .
+    if ! XZ_OPT="-9e -T0" tar -C "$src_dir" -cJf "$tmp_tar" .; then
+        rm -f "$tmp_tar"
+        log_err "Could not compress $out_tar."
+    fi
     mv -f "$tmp_tar" "$abs_out"
     test -f "$abs_out"
 

@@ -50,6 +50,12 @@ fi
 # Clean unnecessary bloated assets
 rm -rf "$DEST_SDK"/usr/share/{man,doc,locale} 2>/dev/null || true
 
+# Check symlink targets before publishing an SDK intended for non-Apple hosts.
+for required in usr/lib/libSystem.tbd usr/lib/libc++.tbd \
+    System/Library/Frameworks/Security.framework/Security.tbd; do
+    test -s "$DEST_SDK/$required" || log_err "macOS SDK lacks $required"
+done
+
 # Package the SDK archive
 OUT_TAR="$OUT_DIR/MacOSX.sdk.tar.xz"
 pack_tarball "$DEST_SDK" "$OUT_TAR"
