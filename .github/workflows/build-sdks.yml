@@ -97,7 +97,7 @@ jobs:
 
   build-macos:
     name: Build macOS SDK (osxcross approach)
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
