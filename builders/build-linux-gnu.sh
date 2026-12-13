@@ -73,9 +73,12 @@ else
     TARGET_ROOT="$(dirname "$(dirname "$(realpath "$CRT")")")"
     cp -a "$TARGET_ROOT/include/." "$SYSROOT/usr/include/"
     cp -a "$TARGET_ROOT/lib/." "$SYSROOT/usr/lib/"
-    if [ -d "$TARGET_ROOT/lib64" ]; then
-        cp -a "$TARGET_ROOT/lib64/." "$SYSROOT/usr/lib/"
-    fi
+    # Flatten the loader as a real file. An alias in lib64 can point back
+    # to lib, so copying the alias verbatim can replace the loader with a loop.
+    for loader in "$TARGET_ROOT"/lib/ld*.so.* "$TARGET_ROOT"/lib64/ld*.so.*; do
+        [ -f "$loader" ] || continue
+        cp -L --remove-destination "$loader" "$SYSROOT/usr/lib/${loader##*/}"
+    done
 fi
 
 # Use the compiler's own include search paths for the exact C++ ABI.
@@ -132,6 +135,14 @@ find "$SYSROOT" -type l | while read -r symlink; do
 done
 
 clean_sysroot "$SYSROOT"
+
+# Native glibc linker scripts can name /usr/lib/<multiarch>/libm.so.6.
+# The shared cleanup removes /usr/lib; strip the remaining multiarch prefix.
+for script in libc.so libm.so; do
+    if file "$SYSROOT/usr/lib/$script" | grep -q 'ASCII text'; then
+        sed -i "s|$GNU_TRIPLE/||g" "$SYSROOT/usr/lib/$script"
+    fi
+done
 
 # Some SPARC cross libc-dev packages omit the dynamic loader from libc.so's
 # linker group. Rust's TLS support references __tls_get_addr from that loader,
