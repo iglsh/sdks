@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: "Target to build (empty: build all targets)"
+        description: "Comma-separated targets to build (empty: build all targets)"
         required: false
         default: ""
       release:
@@ -19,7 +19,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: sdk-builds-${{ github.ref }}
+  group: sdk-builds-${{ github.ref }}-${{ inputs.target || 'all' }}
   cancel-in-progress: false
 
 jobs:
@@ -33,10 +33,14 @@ jobs:
 
       - id: set-matrix
         name: Generate target matrix
+        env:
+          TARGETS: ${{ inputs.target }}
         run: |
-          TARGET="${{ github.event.inputs.target }}"
-          if [ -n "$TARGET" ]; then
-            echo "matrix={\"target\":[\"$TARGET\"]}" >> "$GITHUB_OUTPUT"
+          if [ -n "$TARGETS" ]; then
+            matrix=$(jq -cn --arg targets "$TARGETS" '
+              {target: ($targets | split(",") | map(gsub("^ +| +$"; "")) | unique)}
+            ')
+            echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           else
             echo "matrix={\"target\":[\
               \"x86_64-unknown-linux-gnu\",\
@@ -84,9 +88,11 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Build SDK tarball
+        env:
+          SDK_TARGET: ${{ matrix.target }}
         run: |
           mkdir -p dist
-          ./builders/build-target.sh "${{ matrix.target }}" dist
+          ./builders/build-target.sh "$SDK_TARGET" dist
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
