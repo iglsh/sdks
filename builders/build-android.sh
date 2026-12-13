@@ -94,4 +94,10 @@ if [ -d "$SYSROOT/usr/lib/$DEFAULT_API" ]; then
 fi
 
 clean_sysroot "$SYSROOT"
+for required in usr/include/stdio.h usr/include/c++/v1/vector \
+    usr/lib/libc++_shared.so usr/lib/libunwind.a \
+    "usr/lib/$DEFAULT_API/libc.so" "usr/lib/$DEFAULT_API/crtbegin_dynamic.o"; do
+    test -s "$SYSROOT/$required" || log_err "$TARGET SDK lacks $required"
+done
+
 pack_tarball "$SYSROOT" "$OUT_DIR/${TARGET}.tar.xz"

@@ -30,10 +30,11 @@ case "$TARGET" in
         fetch "$LLVM_MINGW_URL" "$WORK/llvm-mingw.tar.xz"
         tar -xf "$WORK/llvm-mingw.tar.xz" -C "$WORK"
         LLVM_ROOT="$(find "$WORK" -maxdepth 1 -type d -name "llvm-mingw*")"
-        if [ -d "$LLVM_ROOT/aarch64-w64-mingw32" ]; then
-            cp -a "$LLVM_ROOT/aarch64-w64-mingw32/include/." "$SYSROOT/usr/include/"
-            cp -a "$LLVM_ROOT/aarch64-w64-mingw32/lib/." "$SYSROOT/usr/lib/"
-        fi
+        cp -a "$LLVM_ROOT/aarch64-w64-mingw32/include/." "$SYSROOT/usr/include/"
+        cp -a "$LLVM_ROOT/aarch64-w64-mingw32/lib/." "$SYSROOT/usr/lib/"
+        for required in libunwind.a libkernel32.a libucrt.a; do
+            test -s "$SYSROOT/usr/lib/$required" || log_err "$TARGET SDK lacks $required"
+        done
         # Rust gnullvm toolchain links with -lgcc and -lgcc_eh; llvm-mingw uses libunwind
         if [ -f "$SYSROOT/usr/lib/libunwind.a" ]; then
             ln -sf libunwind.a "$SYSROOT/usr/lib/libgcc.a"
@@ -50,10 +51,11 @@ case "$TARGET" in
         fetch "$LLVM_MINGW_URL" "$WORK/llvm-mingw.tar.xz"
         tar -xf "$WORK/llvm-mingw.tar.xz" -C "$WORK"
         LLVM_ROOT="$(find "$WORK" -maxdepth 1 -type d -name "llvm-mingw*")"
-        if [ -d "$LLVM_ROOT/x86_64-w64-mingw32" ]; then
-            cp -a "$LLVM_ROOT/x86_64-w64-mingw32/include/." "$SYSROOT/usr/include/"
-            cp -a "$LLVM_ROOT/x86_64-w64-mingw32/lib/." "$SYSROOT/usr/lib/"
-        fi
+        cp -a "$LLVM_ROOT/x86_64-w64-mingw32/include/." "$SYSROOT/usr/include/"
+        cp -a "$LLVM_ROOT/x86_64-w64-mingw32/lib/." "$SYSROOT/usr/lib/"
+        for required in libunwind.a libkernel32.a libucrt.a; do
+            test -s "$SYSROOT/usr/lib/$required" || log_err "$TARGET SDK lacks $required"
+        done
         if [ -f "$SYSROOT/usr/lib/libunwind.a" ]; then
             ln -sf libunwind.a "$SYSROOT/usr/lib/libgcc.a"
             ln -sf libunwind.a "$SYSROOT/usr/lib/libgcc_eh.a"
@@ -83,12 +85,21 @@ if [ ! -f "$SYSROOT/usr/include/stdlib.h" ] ||
     log_err "the Windows GNU sysroot is missing MinGW-w64 development headers"
 fi
 
-# Copy POSIX threads runtime if present
-for gcc_dir in /usr/lib/gcc/"$MINGW_TRIPLE"/*-posix; do
-    if [ -d "$gcc_dir" ]; then
-        cp -a "$gcc_dir"/*.a "$SYSROOT/usr/lib/" 2>/dev/null || true
-        cp -a "$gcc_dir"/*.o "$SYSROOT/usr/lib/" 2>/dev/null || true
-    fi
+# Resolve one GCC variant rather than mixing runtimes from multiple installs.
+CXX="$MINGW_TRIPLE-g++-posix"
+GCC_LIB="$(dirname "$(realpath "$("$CXX" -print-libgcc-file-name)")")"
+GCC_VERSION="$("$CXX" -dumpversion)"
+CXX_DEST="$SYSROOT/usr/include/c++/$GCC_VERSION"
+mkdir -p "$CXX_DEST"
+cp -a "$GCC_LIB/include/c++/." "$CXX_DEST/"
+for lib in libstdc++.a libsupc++.a libgcc.a libgcc_eh.a libwinpthread.a; do
+    source="$("$CXX" -print-file-name="$lib")"
+    [ -s "$source" ] || log_err "$TARGET toolchain lacks $lib"
+    cp -L --remove-destination "$source" "$SYSROOT/usr/lib/$lib"
+done
+cp -a "$GCC_LIB"/*.o "$SYSROOT/usr/lib/"
+for required in crt2.o libkernel32.a libmsvcrt.a; do
+    test -s "$SYSROOT/usr/lib/$required" || log_err "$TARGET SDK lacks $required"
 done
 
 clean_sysroot "$SYSROOT"

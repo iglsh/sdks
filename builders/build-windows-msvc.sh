@@ -35,24 +35,21 @@ esac
 
 log "Packaging Windows MSVC SDK for $TARGET ($ARCH_DIR)..."
 
-# If xwin or msvc-wine sysroot is available, export it:
-# xwin can fetch the official CRT & Windows SDK headers and libs without a Windows license
 if ! command -v xwin >/dev/null 2>&1; then
-    log "Installing cargo-xwin / xwin..."
-    if command -v cargo >/dev/null 2>&1; then
-        cargo install --locked xwin || true
-    fi
+    log "Installing xwin..."
+    cargo install --locked xwin
 fi
+log "Running xwin splat for $XWIN_ARCH..."
+xwin --accept-license --arch "$XWIN_ARCH" splat --output "$SYSROOT"
 
-if command -v xwin >/dev/null 2>&1; then
-    log "Running xwin splat for $XWIN_ARCH..."
-    xwin --accept-license --arch "$XWIN_ARCH" splat --output "$SYSROOT"
-else
-    log_warn "xwin not available on PATH; creating minimal stub MSVC layout"
-    mkdir -p "$SYSROOT/lib/$ARCH_DIR"
-    mkdir -p "$SYSROOT/ucrt/$ARCH_DIR"
-    mkdir -p "$SYSROOT/um/$ARCH_DIR"
-fi
+for required in crt/include/vcruntime.h sdk/include/ucrt/stdio.h; do
+    test -s "$SYSROOT/$required" || log_err "$TARGET SDK lacks $required"
+done
+for required in kernel32.lib ucrt.lib libcmt.lib; do
+    if ! find "$SYSROOT" -type f -iname "$required" -print -quit | grep -q .; then
+        log_err "$TARGET SDK lacks $required"
+    fi
+done
 
 clean_sysroot "$SYSROOT"
 pack_tarball "$SYSROOT" "$OUT_DIR/${TARGET}.tar.xz"
