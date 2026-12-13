@@ -19,7 +19,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: sdk-builds-${{ github.ref }}-${{ inputs.target || 'all' }}
+  group: sdk-builds-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'release' }}
   cancel-in-progress: false
 
 jobs:
