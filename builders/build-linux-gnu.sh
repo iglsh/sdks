@@ -32,8 +32,13 @@ case "$TARGET" in
 esac
 
 log "Building SDK for $TARGET ($GNU_TRIPLE)..."
-apt_install "g++-13-$GNU_TRIPLE"
-CXX="$GNU_TRIPLE-g++-13"
+if [ "$GNU_TRIPLE" = "x86_64-linux-gnu" ]; then
+    apt_install g++-13 libc6-dev linux-libc-dev
+    CXX=g++-13
+else
+    apt_install "g++-13-$GNU_TRIPLE"
+    CXX="$GNU_TRIPLE-g++-13"
+fi
 GCC_LIB="$(dirname "$(realpath "$("$CXX" -print-libgcc-file-name)")")"
 GCC_VERSION="$("$CXX" -dumpversion)"
 CXX_DEST="$SYSROOT/usr/include/c++/$GCC_VERSION"
